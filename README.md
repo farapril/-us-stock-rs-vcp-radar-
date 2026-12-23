@@ -101,13 +101,11 @@ Default sample universe: `NVDA`, `AAPL`, `MSFT`, `META`, `AMZN`, `GOOGL`, `PLTR`
 
 ## Get Full Toolkit v1 — $29 one-time
 
-**PayPal checkout:** [https://paypal.me/selenezhang/29USD](https://paypal.me/selenezhang/29USD)
+**Instant download (Payhip + PayPal):** [https://payhip.com/b/4wRkF](https://payhip.com/b/4wRkF)
 
-**Delivery (within 12 hours):**
-
-1. Pay **$29 USD** via the link above  
-2. Include your **email** in the PayPal note **or** DM [@aprilzhangweb3](https://x.com/aprilzhangweb3) on X  
-3. Receive `us_stock_rs_minervini_toolkit_v1.zip`
+1. Open the Payhip page and check out with **PayPal**  
+2. Download `us_stock_rs_minervini_toolkit_v1.zip` instantly (~24 KB) after payment  
+3. Questions? DM [@aprilzhangweb3](https://x.com/aprilzhangweb3) on X
 
 Includes the full 56-stock scanner, VCP scorer, walk-forward backtester, RS rotation signals, macOS one-click runner, bilingual docs, and free v1.x updates.
 
