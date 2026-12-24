@@ -1,10 +1,12 @@
 # US Stock RS + VCP Radar (Python)
 
-**Free open-source Python screener** for [Mark Minervini's 8/8 Trend Template](https://www.minervini.com/), **Volatility Contraction Pattern (VCP)** research workflows, **US stock relative strength rotation**, and a lightweight **TradingView alternative in Python**.
+Free open-source Python screener for [Mark Minervini's 8-point Trend Template](https://www.minervini.com/), **list-relative RS ranking**, and a **QQQ/SPY 200-SMA regime filter**.
 
 > **Live Daily Dashboard:** [https://rs-vcp-radar.apps.grok.bot](https://rs-vcp-radar.apps.grok.bot)
 
-Search intents this repo targets: `minervini trend template python`, `vcp screener python`, `us stock relative strength rotation`, `free tradingview alternative python`.
+`free_trend_template_lite.py` in this repo checks the 8 Trend Template rules, ranks RS **within the scanned ticker list**, and prints a RISK-ON / RISK-OFF banner from QQQ and SPY vs SMA200. It does **not** compute VCP tightness scores.
+
+The [live radar](https://rs-vcp-radar.apps.grok.bot) and the paid Full Toolkit add the 56-stock universe, **0–100 VCP tightness** scoring, walk-forward backtesting, and daily RS rotation signals.
 
 ---
 
@@ -75,11 +77,15 @@ python3 free_trend_template_lite.py --tickers NVDA,AAPL,MSFT,META,AMZN
 
 The lite script:
 
-1. Checks **QQQ** & **SPY** vs their **200-day SMA** and prints a **RISK-ON / RISK-OFF** banner  
+1. Checks **QQQ** & **SPY** vs their **200-day SMA** and prints a **RISK-ON / RISK-OFF** banner, including each index **AsOf** date  
 2. Evaluates Mark Minervini’s **8-Point Trend Template** on 10 sample US stocks  
-3. Prints a clean terminal table (pass/fail per criterion + RS percentile)
+3. Ranks **RS percentile within that scanned list** (not a full-market IBD universe rank)  
+4. Prints a terminal table with each ticker’s **AsOf** date (`YYYY-MM-DD`)  
+5. Warns if Yahoo Finance returns a null latest `Close` and the run mixes sessions
 
 Default sample universe: `NVDA`, `AAPL`, `MSFT`, `META`, `AMZN`, `GOOGL`, `PLTR`, `SPOT`, `DUOL`, `CRWD`.
+
+VCP tightness scoring is **not** part of the free Lite script. Use the live radar or Full Toolkit for VCP scores.
 
 ---
 
@@ -89,8 +95,9 @@ Default sample universe: `NVDA`, `AAPL`, `MSFT`, `META`, `AMZN`, `GOOGL`, `PLTR`
 |---------|----------------------------------------|-------------------------------------|
 | Universe | 10 sample stocks | Full **56-stock** US growth universe + custom `--tickers` CSV export |
 | Minervini Trend Template | **8/8** criteria | **8/8** criteria |
+| RS ranking | List-relative percentile among scanned tickers | Full-universe RS rank used by the radar / toolkit |
 | Regime filter | QQQ/SPY **200-SMA** RISK-ON / RISK-OFF | Same + integrated into daily workflow |
-| VCP scorer | — | **0–100** VCP tightness & volume dry-up scorer |
+| VCP scorer | Not included | **0–100** VCP tightness & volume dry-up scorer |
 | Backtester | — | **6-year** walk-forward with fees/slippage + **survivorship-bias control** |
 | RS rotation | — | Daily **RS rotation** signal generator |
 | macOS UX | — | One-click `run_mac.command` |
@@ -120,7 +127,7 @@ Includes the full 56-stock scanner, VCP scorer, walk-forward backtester, RS rota
 5. Close > SMA50  
 6. Close ≥ 30% above the 52-week low  
 7. Close within 25% of the 52-week high  
-8. IBD-style weighted 12-month RS percentile ≥ 70  
+8. IBD-style weighted 12-month RS percentile ≥ 70, ranked **within the scanned ticker list**
 
 Plus the **QQQ/SPY vs SMA200** market regime gate used for RISK-ON / RISK-OFF.
 

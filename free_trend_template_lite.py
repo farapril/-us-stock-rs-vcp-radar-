@@ -92,6 +92,35 @@ def download_history(tickers: Iterable[str]) -> dict[str, pd.DataFrame]:
     return frames
 
 
+def format_asof(ts) -> str:
+    if ts is None or (isinstance(ts, float) and np.isnan(ts)):
+        return "—"
+    try:
+        if pd.isna(ts):
+            return "—"
+    except TypeError:
+        pass
+    return pd.Timestamp(ts).strftime("%Y-%m-%d")
+
+
+def valid_close_series(df: pd.DataFrame) -> tuple[pd.Series, dict]:
+    """
+    Return non-null Close series plus metadata about the latest Yahoo row.
+
+    Yahoo sometimes publishes a session row with Volume but a null Close.
+    Dropping those rows is required for indicators, but the AsOf date must
+    stay visible so mixed-session scans are not silent.
+    """
+    raw = df["Close"]
+    valid = raw.dropna()
+    meta = {
+        "as_of": valid.index[-1] if len(valid) else None,
+        "raw_last": raw.index[-1] if len(raw) else None,
+        "latest_close_missing": bool(len(raw) and pd.isna(raw.iloc[-1])),
+    }
+    return valid, meta
+
+
 def sma(series: pd.Series, window: int) -> pd.Series:
     return series.rolling(window=window, min_periods=window).mean()
 
@@ -144,7 +173,8 @@ def rs_percentiles(closes: dict[str, pd.Series]) -> dict[str, float]:
 def evaluate_trend_template(
     df: pd.DataFrame, rs_percentile: float | None
 ) -> dict:
-    close = df["Close"].dropna()
+    close, meta = valid_close_series(df)
+    as_of = meta["as_of"]
     if len(close) < 252:
         return {
             "ok": False,
@@ -153,6 +183,9 @@ def evaluate_trend_template(
             "checks": {},
             "close": None,
             "rs": rs_percentile,
+            "as_of": as_of,
+            "raw_last": meta["raw_last"],
+            "latest_close_missing": meta["latest_close_missing"],
         }
 
     s50 = sma(close, 50)
@@ -198,6 +231,9 @@ def evaluate_trend_template(
         "rs": rs_percentile,
         "low_52w": low_52w,
         "high_52w": high_52w,
+        "as_of": as_of,
+        "raw_last": meta["raw_last"],
+        "latest_close_missing": meta["latest_close_missing"],
     }
 
 
@@ -213,11 +249,28 @@ def regime_status(frames: dict[str, pd.DataFrame]) -> tuple[str, list[dict]]:
                     "close": None,
                     "sma200": None,
                     "status": "NO DATA",
+                    "as_of": None,
+                    "raw_last": None,
+                    "latest_close_missing": False,
                 }
             )
             all_above = False
             continue
-        close = df["Close"].dropna()
+        close, meta = valid_close_series(df)
+        if close.empty:
+            rows.append(
+                {
+                    "ticker": ticker,
+                    "close": None,
+                    "sma200": None,
+                    "status": "NO DATA",
+                    "as_of": None,
+                    "raw_last": meta["raw_last"],
+                    "latest_close_missing": meta["latest_close_missing"],
+                }
+            )
+            all_above = False
+            continue
         s200 = sma(close, 200)
         c = float(close.iloc[-1])
         v200 = float(s200.iloc[-1]) if not np.isnan(s200.iloc[-1]) else None
@@ -235,14 +288,73 @@ def regime_status(frames: dict[str, pd.DataFrame]) -> tuple[str, list[dict]]:
                 "close": c,
                 "sma200": v200,
                 "status": status,
+                "as_of": meta["as_of"],
+                "raw_last": meta["raw_last"],
+                "latest_close_missing": meta["latest_close_missing"],
             }
         )
     banner = "RISK-ON" if all_above else "RISK-OFF"
     return banner, rows
 
 
+def collect_asof_rows(
+    regime_rows: list[dict], results: list[tuple[str, dict]]
+) -> list[dict]:
+    rows: list[dict] = []
+    for r in regime_rows:
+        rows.append(
+            {
+                "ticker": r["ticker"],
+                "as_of": r.get("as_of"),
+                "raw_last": r.get("raw_last"),
+                "latest_close_missing": r.get("latest_close_missing", False),
+            }
+        )
+    for ticker, res in results:
+        rows.append(
+            {
+                "ticker": ticker,
+                "as_of": res.get("as_of"),
+                "raw_last": res.get("raw_last"),
+                "latest_close_missing": res.get("latest_close_missing", False),
+            }
+        )
+    return rows
+
+
+def print_mixed_asof_warning(asof_rows: list[dict]) -> None:
+    dated = [r for r in asof_rows if r.get("as_of") is not None]
+    if len(dated) < 2:
+        return
+    newest = max(pd.Timestamp(r["as_of"]) for r in dated)
+    lagging = [
+        r for r in dated if pd.Timestamp(r["as_of"]) < newest
+    ]
+    if not lagging:
+        return
+
+    print("WARNING: Mixed AsOf dates in this run.")
+    print(
+        f"  Newest valid session: {format_asof(newest)}. "
+        "Some tickers lagged because Yahoo Finance returned a missing/null Close."
+    )
+    print("  Lagging tickers (last valid close used; do not treat as same-session):")
+    for r in lagging:
+        as_of = format_asof(r["as_of"])
+        raw_last = format_asof(r.get("raw_last"))
+        if r.get("latest_close_missing") and raw_last != "—" and raw_last != as_of:
+            reason = (
+                f"Yahoo row {raw_last} had a null Close; "
+                f"using last valid close on {as_of}"
+            )
+        else:
+            reason = f"last valid close is {as_of}"
+        print(f"    {r['ticker']:<6} AsOf {as_of}  — {reason}")
+    print()
+
+
 def print_regime(banner: str, rows: list[dict]) -> None:
-    width = 72
+    width = 84
     print("=" * width)
     if banner == "RISK-ON":
         print("  MARKET REGIME: RISK-ON  (QQQ & SPY both above SMA200)")
@@ -250,29 +362,33 @@ def print_regime(banner: str, rows: list[dict]) -> None:
         print("  MARKET REGIME: RISK-OFF (100% Cash posture — watchlist only)")
         print("  No new breakout entries until QQQ/SPY reclaim SMA200.")
     print("=" * width)
-    print(f"{'Index':<8}{'Close':>12}{'SMA200':>12}{'Status':>20}")
+    print(f"{'Index':<8}{'AsOf':<12}{'Close':>12}{'SMA200':>12}{'Status':>20}")
     print("-" * width)
     for r in rows:
         close_s = f"{r['close']:.2f}" if r["close"] is not None else "—"
         sma_s = f"{r['sma200']:.2f}" if r["sma200"] is not None else "—"
-        print(f"{r['ticker']:<8}{close_s:>12}{sma_s:>12}{r['status']:>20}")
+        asof_s = format_asof(r.get("as_of"))
+        print(
+            f"{r['ticker']:<8}{asof_s:<12}{close_s:>12}{sma_s:>12}{r['status']:>20}"
+        )
     print()
 
 
 def print_results(results: list[tuple[str, dict]]) -> None:
-    width = 72
+    width = 96
     print("Mark Minervini 8-Point Trend Template")
     print("-" * width)
     header = (
-        f"{'Ticker':<8}{'Close':>10}{'RS%':>8}{'Pass':>8}{'8/8':>6}  Detail"
+        f"{'Ticker':<8}{'AsOf':<12}{'Close':>10}{'RS%':>8}{'Pass':>8}{'8/8':>6}  Detail"
     )
     print(header)
     print("-" * width)
 
     for ticker, res in results:
+        asof_s = format_asof(res.get("as_of"))
         if res.get("reason") == "insufficient history" or res["close"] is None:
             print(
-                f"{ticker:<8}{'—':>10}{'—':>8}{'0/8':>8}{'NO':>6}  "
+                f"{ticker:<8}{asof_s:<12}{'—':>10}{'—':>8}{'0/8':>8}{'NO':>6}  "
                 "insufficient history"
             )
             continue
@@ -286,7 +402,7 @@ def print_results(results: list[tuple[str, dict]]) -> None:
         if len(detail) > 36:
             detail = detail[:33] + "..."
         print(
-            f"{ticker:<8}{res['close']:>10.2f}{rs_s:>8}{passed:>8}{flag:>6}  "
+            f"{ticker:<8}{asof_s:<12}{res['close']:>10.2f}{rs_s:>8}{passed:>8}{flag:>6}  "
             f"{detail}"
         )
 
@@ -297,9 +413,8 @@ def print_results(results: list[tuple[str, dict]]) -> None:
     print("Criteria legend:")
     print("  1 Close>SMA150&200 | 2 SMA150>SMA200 | 3 SMA200 rising≥21d")
     print("  4 SMA50>SMA150&200 | 5 Close>SMA50   | 6 ≥30% above 52W low")
-    print("  7 within 25% of 52W high            | 8 RS percentile≥70")
+    print("  7 within 25% of 52W high            | 8 RS percentile≥70 (list-relative)")
     print()
-    print("Educational / research only. Not financial advice.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -328,7 +443,7 @@ def main(argv: list[str] | None = None) -> int:
     closes: dict[str, pd.Series] = {}
     for t in tickers:
         if t in frames:
-            closes[t] = frames[t]["Close"].dropna()
+            closes[t], _ = valid_close_series(frames[t])
     pct_map = rs_percentiles(closes)
 
     results: list[tuple[str, dict]] = []
@@ -344,6 +459,9 @@ def main(argv: list[str] | None = None) -> int:
                         "checks": {},
                         "close": None,
                         "rs": None,
+                        "as_of": None,
+                        "raw_last": None,
+                        "latest_close_missing": False,
                     },
                 )
             )
@@ -352,6 +470,8 @@ def main(argv: list[str] | None = None) -> int:
         results.append((t, res))
 
     print_results(results)
+    print_mixed_asof_warning(collect_asof_rows(regime_rows, results))
+    print("Educational / research only. Not financial advice.")
     return 0
 
 
