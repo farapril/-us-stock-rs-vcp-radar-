@@ -6,7 +6,7 @@ Free open-source Python screener for [Mark Minervini's 8-point Trend Template](h
 
 `free_trend_template_lite.py` in this repo checks the 8 Trend Template rules, ranks RS **within the scanned ticker list**, and prints a RISK-ON / RISK-OFF banner from QQQ and SPY vs SMA200. It does **not** compute VCP tightness scores.
 
-The [live radar](https://rs-vcp-radar.apps.grok.bot) and the paid Full Toolkit add the 56-stock universe, **0–100 VCP tightness** scoring, walk-forward backtesting, and daily RS rotation signals.
+The [live web radar](https://rs-vcp-radar.apps.grok.bot) (free daily Top-3 preview + 1-ticker scan; **$29 one-time Pro Web Access**) adds the full 56-stock universe, **0–100 VCP tightness** scoring, 60-day pivot and 8% stop-loss levels, a 20-ticker custom web scanner, and one-click CSV export — 100% browser-based with zero downloads and no monthly subscription.
 
 ---
 
@@ -85,36 +85,35 @@ The lite script:
 
 Default sample universe: `NVDA`, `AAPL`, `MSFT`, `META`, `AMZN`, `GOOGL`, `PLTR`, `SPOT`, `DUOL`, `CRWD`.
 
-VCP tightness scoring is **not** part of the free Lite script. Use the live radar or Full Toolkit for VCP scores.
+VCP tightness scoring is **not** part of the free Lite script. Use the [live web radar](https://rs-vcp-radar.apps.grok.bot) for daily VCP scores and custom scans.
 
 ---
 
-## Free Lite vs Full Toolkit v1
+## Free Lite vs Pro Web Access ($29 one-time)
 
-| Feature | **Free Open-Source Lite (this repo)** | **Full Toolkit v1 ($29 one-time)** |
-|---------|----------------------------------------|-------------------------------------|
-| Universe | 10 sample stocks | Full **56-stock** US growth universe + custom `--tickers` CSV export |
-| Minervini Trend Template | **8/8** criteria | **8/8** criteria |
-| RS ranking | List-relative percentile among scanned tickers | Full-universe RS rank used by the radar / toolkit |
-| Regime filter | QQQ/SPY **200-SMA** RISK-ON / RISK-OFF | Same + integrated into daily workflow |
-| VCP scorer | Not included | **0–100** VCP tightness & volume dry-up scorer |
-| Backtester | — | **6-year** walk-forward with fees/slippage + **survivorship-bias control** |
-| RS rotation | — | Daily **RS rotation** signal generator |
-| macOS UX | — | One-click `run_mac.command` |
-| Docs | English README | Bilingual **EN/CN** docs |
-| Updates | MIT, fork freely | Free **v1.x** updates |
+| Feature | **Free Open-Source Lite (this repo)** | **Pro Web Access ($29 one-time, zero download)** |
+|---------|----------------------------------------|--------------------------------------------------|
+| Setup | Local Python install | **100% browser-based** at [rs-vcp-radar.apps.grok.bot](https://rs-vcp-radar.apps.grok.bot) (zero downloads, zero monthly fees) |
+| Universe | 10 sample stocks | Full **56-stock** ranked US growth universe (#1–#56) |
+| Custom scan | Local CLI `--tickers` | **Custom web batch scanner** (up to 20 US tickers at once) + one-click **CSV export** |
+| Minervini Trend Template | **8/8** criteria | **8/8** criteria + exact failed-rules breakdown per ticker |
+| RS ranking | List-relative percentile among scanned tickers | Full-universe RS percentile rank |
+| VCP & levels | Not included | **0–100** VCP tightness score, 60-day pivot, and 8% stop-loss |
+| Regime filter | QQQ/SPY **200-SMA** RISK-ON / RISK-OFF | Daily **QQQ/SPY 200-SMA** RISK-ON / RISK-OFF gate |
+| Optional code | MIT, fork freely | Optional Google Colab notebook & Python scripts included |
 
 ---
 
-## Get Full Toolkit v1 — $29 one-time
+## Unlock Pro Web Access — $29 one-time (No Monthly Subscription)
 
-**Instant download (Payhip + PayPal):** [https://payhip.com/b/4wRkF](https://payhip.com/b/4wRkF)
+**Instant Web Unlock (Payhip + PayPal):** [https://payhip.com/b/HcMj5](https://payhip.com/b/HcMj5)
 
-1. Open the Payhip page and check out with **PayPal**  
-2. Download `us_stock_rs_minervini_toolkit_v1.zip` instantly (~24 KB) after payment  
-3. Questions? DM [@aprilzhangweb3](https://x.com/aprilzhangweb3) on X
+1. Complete the **$29 one-time** checkout on Payhip (no recurring fees)  
+2. Copy your **Pro Access Code** from the confirmation page / receipt email  
+3. Open [https://rs-vcp-radar.apps.grok.bot](https://rs-vcp-radar.apps.grok.bot), click **Unlock Pro**, and paste the code  
+4. Questions? DM [@aprilzhangweb3](https://x.com/aprilzhangweb3) on X
 
-Includes the full 56-stock scanner, VCP scorer, walk-forward backtester, RS rotation signals, macOS one-click runner, bilingual docs, and free v1.x updates.
+Unlocks all 56 ranked US stocks, the 20-ticker custom web scanner, and one-click CSV export directly in your browser (optional Colab notebook & Python scripts available if you want to customize rules locally).
 
 ---
 
